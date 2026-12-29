@@ -14,6 +14,7 @@ from .models import AuditLog, User
 
 SENSITIVE_KEY_PARTS = {
     "access_token",
+    "api_key",
     "authorization",
     "encrypted_token",
     "jwt",

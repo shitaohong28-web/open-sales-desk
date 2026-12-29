@@ -2,7 +2,7 @@ import json
 import os
 from pathlib import Path
 
-from . import budget
+from . import budget, settings
 from typing import Any, Dict
 
 try:
@@ -51,24 +51,10 @@ class AIServiceError(RuntimeError):
 
 class OpenAIClient:
     def __init__(self) -> None:
-        block = budget.reason()
+        self._config = settings.current()
+        block = budget.reason(self._config)
         if block:
             raise AIServiceError(block)
-        api_key = os.getenv("OPENAI_API_KEY", "").strip()
-        if not api_key:
-            raise AIServiceError(
-                "OPENAI_API_KEY is required when MOCK_AI=false."
-            )
-        try:
-            from openai import OpenAI
-        except ImportError as exc:
-            raise AIServiceError(
-                "The openai package is not installed. Run pip install -r requirements.txt."
-            ) from exc
-
-        self._client = OpenAI(api_key=api_key, project=os.environ["OPENAI_PROJECT"],
-                              base_url="https://api.openai.com/v1", max_retries=0, timeout=35.0)
-        self._model = budget.MODEL
 
     def generate_structured(
         self,
@@ -78,27 +64,25 @@ class OpenAIClient:
         schema: Dict[str, Any],
     ) -> Dict[str, Any]:
         try:
+            from openai import OpenAI
             size = len(json.dumps([system_prompt, user_prompt, schema_name, schema],
                                   ensure_ascii=False).encode("utf-8"))
-            budget.reserve(size)
-            response = self._client.responses.create(
-                model=self._model, store=False, max_output_tokens=budget.OUTPUT_CAP,
-                instructions=system_prompt,
-                input=user_prompt,
-                text={
-                    "format": {
-                        "type": "json_schema",
-                        "name": schema_name,
-                        "schema": schema,
-                        "strict": True,
-                    }
-                },
-            )
+            config = self._config
+            with OpenAI(api_key=config.api_key, project=config.project,
+                        base_url="https://api.openai.com/v1", max_retries=0, timeout=35.0) as client:
+                budget.reserve(size, config)
+                response = client.responses.create(
+                    model=config.model, store=False, max_output_tokens=budget.OUTPUT_CAP,
+                    instructions=system_prompt, input=user_prompt,
+                    text={"format": {"type": "json_schema", "name": schema_name,
+                                     "schema": schema, "strict": True}},
+                )
             payload = json.loads(response.output_text)
         except budget.BudgetError as exc:
-            raise AIServiceError(str(exc)) from exc
-        except Exception as exc:
-            raise AIServiceError("外部模型未返回有效结果，请核对项目额度或稍后重试。") from exc
+            raise AIServiceError(str(exc)) from None
+        except Exception:
+            # SDK messages and traces can contain tokens and submitted text.
+            raise AIServiceError("外部模型未返回有效结果，请核对密钥、项目、模型权限与额度。") from None
 
         if not isinstance(payload, dict):
             raise AIServiceError("OpenAI returned an invalid structured payload.")

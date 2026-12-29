@@ -1,23 +1,15 @@
-import os
 import re
 from typing import Dict
 
+from . import budget
 from .client import OpenAIClient
 from .request_topics import acknowledge
 from .prompts import SYSTEM_PROMPT, build_inquiry_prompt
 
 
-def _is_truthy(value: str) -> bool:
-    return value.strip().lower() in {"1", "true", "yes", "on"}
-
-
 class InquiryAnalyzer:
     def __init__(self, mock_ai: bool = None) -> None:
-        self.mock_ai = (
-            _is_truthy(os.getenv("MOCK_AI", "true"))
-            if mock_ai is None
-            else mock_ai
-        )
+        self.mock_ai = budget.mock() if mock_ai is None else mock_ai
 
     def analyze(self, inquiry_text: str) -> Dict[str, str]:
         text = inquiry_text.strip()

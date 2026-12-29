@@ -1,4 +1,6 @@
 import {desk,type Mode} from '../workspace/service'
+import {AISetup} from '../workspace/AISetup'
+import {Link} from 'react-router-dom'
 import { Activity, CheckCircle2, Coins, RefreshCw, Zap } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -11,6 +13,7 @@ export default function AIUsageDashboard() {
   const [models, setModels] = useState<AIModelConfig[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
 
   const load = async () => {
     setLoading(true)
@@ -42,22 +45,25 @@ export default function AIUsageDashboard() {
           <h1 className="page-title mt-1">AI 与用量</h1>
           <p className="page-subtitle">当前工作区的处理记录和外部请求次数。</p>
         </div>
-        <button type="button" onClick={() => void load()} disabled={loading} className="btn-secondary">
-          <RefreshCw size={16} className={loading ? 'animate-spin' : ''} /> 刷新
-        </button>
+        <div className="flex flex-wrap gap-3">
+          <Link className="btn-secondary" to="/email-integration">邮箱与网站接入</Link>
+          <button type="button" onClick={() => {setNotice('');void load()}} disabled={loading} className="btn-secondary">
+            <RefreshCw size={16} className={loading ? 'animate-spin' : ''} /> 刷新
+          </button>
+        </div>
       </div>
-      {mode&&<div className="sheet">
-        <div className="sheet-head"><h2>外部模型 · {mode.model}</h2>
-          <span className="chip mint">{mode.ai==='external'?'已启用':mode.ai==='mock'?'本地规则':'已阻止请求'}</span></div>
-        <p>{mode.ai==='mock'?'当前使用本地规则，文本和检索均不调用外部模型。':mode.reason||'已限制每日请求数。'}</p>
-        {mode.ai!=='mock'&&<p className="dim mt-2">今日外部请求 {mode.used_calls??0} 次 · 上限 {mode.daily_calls??0} 次。按 UTC 日期重置，失败也计入。实际费用请查服务商账单。</p>}
-        <p className="dim">管理员可在服务端设置模型和每日请求上限。启用前请确认客户数据处理权限及服务商收费。</p>
-      </div>}
+      {notice&&<p className="intake-note" role="status">{notice}</p>}
+      {mode&&<AISetup key={mode.ai_setup?.revision} mode={mode} loading={loading} changed={async message=>{
+        setNotice(message)
+        setMode(undefined)
+        window.dispatchEvent(new Event('desk-mode-changed'))
+        await load()
+      }}/>}
       {error && <p role="alert" className="rounded-xl bg-rose-50 p-4 text-sm text-rose-700">{error}</p>}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Metric icon={<Zap size={19} />} label="本月 Token" value={(month?.total_tokens ?? 0).toLocaleString()} />
-        <Metric icon={<Coins size={19} />} label="上游计费" value={mode?.ai==='mock'?'无外部调用':'以账单为准'} />
-        <Metric icon={<Activity size={19} />} label="调用次数" value={(month?.calls ?? 0).toLocaleString()} />
+        <Metric icon={<Zap size={19} />} label="本月处理量估算（Token）" value={(month?.total_tokens ?? 0).toLocaleString()} />
+        <Metric icon={<Coins size={19} />} label="今日外部尝试" value={mode ? (mode.used_calls ?? 0)+' 次':'—'} />
+        <Metric icon={<Activity size={19} />} label="本月处理次数（含本地）" value={(month?.calls ?? 0).toLocaleString()} />
         <Metric icon={<CheckCircle2 size={19} />} label="成功率" value={`${(month?.success_rate ?? 0).toFixed(1)}%`} />
       </div>
       <div className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">

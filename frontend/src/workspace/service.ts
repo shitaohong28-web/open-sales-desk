@@ -9,6 +9,13 @@ export type Mode = {
   used_calls?: number
   daily_calls?: number
   reason?: string
+  ai_setup?: {
+    source: 'windows' | 'environment' | 'server' | 'locked'
+    saved?: boolean
+    enabled?: boolean
+    revision?: string
+    project?: string
+  }
 }
 export interface Desk {
   scope: 'team' | 'mine'

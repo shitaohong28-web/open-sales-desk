@@ -154,12 +154,16 @@ export function Shell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let alive = true
-    desk
-      .mode()
-      .then((data) => {
-        if (alive) setMode(data)
-      })
-      .catch(() => {})
+    let version = 0
+    function refreshMode() {
+      const expected = ++version
+      desk.mode().then(data => {
+        if (alive && expected === version) setMode(data)
+      }).catch(() => {})
+    }
+    refreshMode()
+    window.addEventListener('desk-mode-changed', refreshMode)
+    window.addEventListener('focus', refreshMode)
     function handle(event: KeyboardEvent) {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
@@ -173,6 +177,8 @@ export function Shell({ children }: { children: ReactNode }) {
     window.addEventListener('keydown', handle)
     return () => {
       alive = false
+      window.removeEventListener('desk-mode-changed', refreshMode)
+      window.removeEventListener('focus', refreshMode)
       window.removeEventListener('keydown', handle)
     }
   }, [user?.id])

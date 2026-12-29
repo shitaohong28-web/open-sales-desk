@@ -10,7 +10,7 @@ from typing import Any, Callable, TypeVar
 from sqlalchemy.orm import Session
 
 from ..models import AIUsageLog
-from . import budget
+from . import budget, settings
 from ..logging import get_correlation_id, get_logger
 
 T = TypeVar("T")
@@ -51,6 +51,7 @@ def calculate_estimated_cost(request_tokens: int, response_tokens: int) -> float
     )
 
 
+@settings.call_scope()
 def tracked_ai_call(
     db: Session,
     *,
@@ -64,7 +65,7 @@ def tracked_ai_call(
     normalized_task = task_type if task_type in TASK_TYPES else "other"
     request_tokens = estimate_tokens(request_value)
     if not model and normalized_task in ("inquiry_analysis", "reply_generation") and not budget.mock():
-        provider, model = "OPENAI", budget.MODEL
+        provider, model = "OPENAI", settings.current().model
     log = AIUsageLog(
         user_id=user_id,
         provider=provider,

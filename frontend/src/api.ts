@@ -48,6 +48,19 @@ import {
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '/api'
 
+// Credentials are accepted only by the same local application that served this page.
+export function saveLocalSettings<T>(path: string, payload: object) {
+  const target = new URL(API_BASE + path, window.location.href)
+  if (!['127.0.0.1', 'localhost', '[::1]'].includes(target.hostname) ||
+      target.origin !== window.location.origin) {
+    throw new Error('请从本机工作台打开设置，未提交凭据。')
+  }
+  return request<T>(path, {
+    method: 'POST', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer',
+    headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+  })
+}
+
 interface RequestPolicy {
   auth?: boolean
   handleUnauthorized?: boolean

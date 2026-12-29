@@ -1,9 +1,9 @@
 import json
-import os
 import re
 
 from typing import Any, Optional
 
+from . import budget
 from .request_topics import acknowledge
 
 from .client import AIServiceError, OpenAIClient
@@ -25,13 +25,9 @@ REPLY_JSON_SCHEMA = {
 }
 
 
-def _is_truthy(value: Optional[str]) -> bool:
-    return (value or "").strip().lower() in {"1", "true", "yes", "on"}
-
-
 class ReplyGenerator:
     def __init__(self) -> None:
-        self.mock_ai = _is_truthy(os.getenv("MOCK_AI", "true"))
+        self.mock_ai = budget.mock()
 
     def generate(
         self,

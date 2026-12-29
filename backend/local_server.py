@@ -16,7 +16,7 @@ def configure(directory: Path, port: int, *, brand=""):
     if directory.resolve() != directory or directory.is_symlink():
         raise RuntimeError("The data directory cannot be a symlink")
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-    for file in ("sales.db", "uploads", "mailbox.dpapi", "first-setup.txt"):
+    for file in ("sales.db", "uploads", "mailbox.dpapi", "model.dpapi", "first-setup.txt"):
         path = directory / file
         if path.resolve() != path or path.is_symlink():
             raise RuntimeError("Data links are not allowed")
@@ -35,7 +35,7 @@ def configure(directory: Path, port: int, *, brand=""):
     os.environ.setdefault("SALES_WEBSITE_KEY", "")
     for key, value in dict(
         MOCK_AI="true", MOCK_EMBEDDING="true", OPENAI_API_KEY="",
-        SALES_AI_ENABLED="0", SALES_AI_DAILY_CALLS="0"
+        SALES_AI_DAILY_CALLS="0"
     ).items():
         os.environ.setdefault(key, value)
 
@@ -48,6 +48,7 @@ def mount(directory: Path, web: Path, port: int, *, protected=False):
         raise RuntimeError("Database path mismatch")
     from app.main import app
     from app import mailbox_vault, profile
+    from app.ai import settings as ai_settings
     from app.models import User
     from app.seed import init_database
 
@@ -61,6 +62,7 @@ def mount(directory: Path, web: Path, port: int, *, protected=False):
                         file.write(secrets.token_urlsafe(36))
                 profile.protect_first_run(key)
     mailbox_vault.initialize(directory)
+    ai_settings.initialize(directory)
     trusted = {f"http://{BIND}:{port}", f"http://localhost:{port}"}
 
     @app.middleware("http")

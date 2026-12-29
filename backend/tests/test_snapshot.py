@@ -14,7 +14,7 @@ def test_snapshot_is_restorable_and_skips_local_credentials(tmp_path):
     nested = source / "uploads" / "guides"
     nested.mkdir(parents=True)
     (nested / "desk.txt").write_text("product info")
-    for key in ("mailbox.dpapi", "first-setup.txt", ".env"):
+    for key in ("mailbox.dpapi", "model.dpapi", "first-setup.txt", ".env"):
         (source / key).write_text("fixture")
     with closing(sqlite3.connect(source / "sales.db")) as db:
         db.execute("PRAGMA journal_mode=WAL")

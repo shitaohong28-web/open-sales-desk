@@ -1,18 +1,24 @@
 """Actor-scoped read models for the sales desk. Never query customer data from other apps."""
+import asyncio
+import json
 from .time_utils import utc_now
 from datetime import datetime, timedelta
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import func, or_, select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, joinedload
 
 from .auth.dependencies import (
     has_permission, require_permission, PERMISSION_DASHBOARD_OWN,
     PERMISSION_DASHBOARD_TEAM, PERMISSION_REPLIES_APPROVE,
 )
+from .audit import record_audit
+from .auth import require_role
 from .database import get_db
 from .intake_store import IntakeRecord
 from .models import Customer, FollowUpTask, Inquiry, Product, ReplyHistory, SalesPipeline, User
 from .ai.budget import public_mode
+from .ai import settings as ai_settings
 
 router = APIRouter(prefix="/api/workspace", tags=["workspace"])
 actor = require_permission(PERMISSION_DASHBOARD_OWN)
@@ -32,6 +38,33 @@ def _person(item):
 @router.get("/mode")
 def mode(user: User = Depends(actor)):
     return public_mode(user.role == "ADMIN")
+
+
+@router.post("/ai/setup")
+async def configure_ai(request: Request, user: User = Depends(require_role("ADMIN")),
+                       db: Session = Depends(get_db)):
+    if not request.client or request.client.host not in {"127.0.0.1", "::1"}:
+        raise HTTPException(403, "仅允许本机管理员配置。")
+    if request.headers.get("content-type", "").split(";")[0].lower() != "application/json":
+        raise HTTPException(415, "请使用工作台提供的设置表单。")
+    body = await request.body()
+    if len(body) > 4096:
+        raise HTTPException(413, "设置内容过长。")
+    # Keep validation errors from echoing a rejected input, including credentials.
+    try:
+        payload = json.loads(body)
+    except (ValueError, RecursionError):
+        raise HTTPException(422, "设置格式有误。") from None
+    config = await asyncio.to_thread(ai_settings.change, payload)
+    try:
+        record_audit(db, user, "AI_" + payload["action"], "AI_SETTINGS",
+                     after_data={"enabled": config.enabled, "daily_calls": config.daily_calls})
+        db.commit()
+        return {"recorded": True}
+    except SQLAlchemyError:
+        db.rollback()
+        # The encrypted file was already atomically replaced. Never advise a blind retry.
+        return {"recorded": False}
 
 
 @router.get("/today")

@@ -103,7 +103,10 @@ export default function EmailIntegration(){
   return <main className="intake-page">
     <header className="intake-head"><div><h1 className="page-title">渠道接入</h1>
       <p className="page-subtitle">官网和邮箱来信集中处理，同一笔询盘保留完整往来。</p></div>
-      <Link className="btn-secondary" to="/inquiries"><Inbox size={16}/>询盘收件箱</Link>
+      <div className="intake-line">
+        {status?.can_sync&&<Link className="btn-secondary" to="/ai-usage">AI 接入与用量<ArrowRight size={15}/></Link>}
+        <Link className="btn-secondary" to="/inquiries"><Inbox size={16}/>询盘收件箱</Link>
+      </div>
     </header>
     <div className="intake-grid">
       <section className="card intake-panel">
@@ -128,6 +131,8 @@ export default function EmailIntegration(){
         {status?.last_mail&&<small>{status.mail_result} · {when(status.last_mail)}</small>}
         <div className="intake-foot">
           {status?.can_sync&&status.imap&&<button className="btn-primary" disabled={working} onClick={()=>submit('/mail/sync')}><RefreshCw size={15} className={busy==='/mail/sync'?'animate-spin':''}/>同步邮件</button>}
+          {status?.can_sync&&<button className={status.imap?'text-link':'btn-primary'} aria-expanded={showSetup} aria-controls="mailbox-settings" onClick={()=>setShowSetup(!showSetup)}>
+            {showSetup?'收起设置':status.imap?'连接设置':'连接邮箱'}<ChevronDown size={14}/></button>}
           <input hidden type="file" multiple accept=".eml,message/rfc822" ref={file} onChange={e=>{
             const files=Array.from(e.target.files||[]);e.target.value=''
             if(!files.length)return
@@ -137,7 +142,6 @@ export default function EmailIntegration(){
             const form=new FormData();files.forEach(f=>form.append('files',f));void submit('/eml',{body:form})
           }}/>
           <button className="btn-secondary" disabled={working} onClick={()=>file.current?.click()}><FileUp size={16}/>导入 .eml</button>
-          {status?.can_sync&&<button className="text-link" aria-expanded={showSetup} onClick={()=>setShowSetup(!showSetup)}>{status?.imap?'连接设置':'连接邮箱'}<ChevronDown size={14}/></button>}
         </div>
       </section>
     </div>

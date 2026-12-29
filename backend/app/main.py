@@ -210,7 +210,7 @@ async def lifespan(application: FastAPI):
         yield
 
 
-app = FastAPI(title="Open Sales Desk API", version="1.0.2", lifespan=lifespan,
+app = FastAPI(title="Open Sales Desk API", version="1.1.0", lifespan=lifespan,
               docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(RequestLoggingMiddleware)
 cors_origins = [
@@ -2338,7 +2338,7 @@ def delete_product(
 
 
 @app.post("/api/inquiries/analyze", response_model=AnalysisOut)
-async def analyze_inquiry(
+def analyze_inquiry(
     content: str = Form(""),
     file: Optional[UploadFile] = File(None),
     current_user: User = Depends(
@@ -2346,49 +2346,21 @@ async def analyze_inquiry(
     ),
     db: Session = Depends(get_db),
 ) -> AnalysisOut:
-    result = AnalysisOut(
-        customer_intent="高意向采购",
-        urgency="较高",
-        key_requirements=["采购数量：500 件", "需要 CE 认证", "关注交付周期", "希望获取阶梯报价"],
-        suggested_reply=(
-            "Dear Customer,\n\nThank you for your inquiry. We can supply 500 units with CE certification. "
-            "To prepare an accurate quotation, please confirm your destination port and preferred packaging. "
-            "Our standard lead time is 15–20 days.\n\nBest regards,\nSales Team"
-        ),
-        confidence=0.92,
+    """Legacy form clients share the same inference, billing and audit path."""
+    if file is not None:
+        raise HTTPException(422, "当前分析接口只接受文本，请粘贴询盘正文。原始邮件可从渠道接入导入。")
+    result = _create_analysis(db, current_user, content, "manual")
+    product = result.product if result.product != "Product not specified" else ""
+    return AnalysisOut(
+        customer_intent=product or "待核对",
+        urgency=result.urgency,
+        key_requirements=[item for item in (
+            f"数量 {result.quantity}" if result.quantity else "",
+            result.material, result.requirements,
+        ) if item],
+        suggested_reply=result.suggested_reply,
+        confidence=0.0,  # Compatibility sentinel. Inference does not score confidence.
     )
-    inquiry = Inquiry(
-        content=content or f"附件询盘：{file.filename if file else '未命名'}",
-        source="upload" if file else "manual",
-        status="ANALYZED",
-        analysis_result=json.dumps(result.model_dump(), ensure_ascii=False),
-        owner_id=current_user.id if current_user.role == "SALES" else None,
-        sla_deadline=utc_now() + timedelta(hours=SLA_HOURS),
-    )
-    db.add(inquiry)
-    db.flush()
-    enqueue_task(
-        db,
-        "AI_ANALYSIS",
-        {"inquiry_id": inquiry.id},
-        completed_result={
-            "inquiry_id": inquiry.id,
-            "analysis": result.model_dump(),
-            "execution": "inline_mock",
-        },
-    )
-    record_audit(
-        db,
-        current_user,
-        "INQUIRY_CREATE",
-        "INQUIRY",
-        inquiry.id,
-        after_data=model_snapshot(
-            inquiry, ("source", "status", "owner_id", "sla_deadline")
-        ),
-    )
-    db.commit()
-    return result
 
 
 @app.post("/api/inquiry/analyze", response_model=InquiryAIAnalysisOut)
@@ -2399,18 +2371,22 @@ def analyze_inquiry_with_ai(
     ),
     db: Session = Depends(get_db),
 ) -> InquiryAIAnalysisOut:
+    return _create_analysis(db, current_user, payload.inquiry_text, "ai_service")
+
+
+def _create_analysis(db: Session, current_user: User, text: str, source: str) -> InquiryAIAnalysisOut:
+    if not text.strip():
+        raise HTTPException(422, "请填写询盘内容。")
     try:
-        analysis = analyze_with_usage(db, payload.inquiry_text, current_user.id)
+        analysis = analyze_with_usage(db, text, current_user.id)
     except ValueError as exc:
-        from fastapi import HTTPException
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except AIServiceError as exc:
-        from fastapi import HTTPException
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
     inquiry = Inquiry(
-        content=payload.inquiry_text,
-        source="ai_service",
+        content=text,
+        source=source,
         status="ANALYZED",
         analysis_result=json.dumps(analysis, ensure_ascii=False),
         owner_id=current_user.id if current_user.role == "SALES" else None,

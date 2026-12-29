@@ -102,6 +102,14 @@ def check(folder: Path):
         restarted.headers.update({"Authorization":"Bearer "+token["access_token"]})
         assert len(ok(restarted.get("/api/inquiries")))==1
         assert len(ok(restarted.get("/api/products")))==2
+        legacy = "/api/inquiries/analyze"
+        assert restarted.post(legacy, data={"content":"  "}).status_code == 422
+        assert restarted.post(legacy, files={"file":("brief.txt",b"unused","text/plain")}).status_code == 422
+        assert len(ok(restarted.get("/api/inquiries"))) == 1
+        response = ok(restarted.post(legacy, data={"content":"Please quote 37 pieces of FB-42."}))
+        assert "37" in " ".join(response["key_requirements"])
+        assert "certification" not in response["suggested_reply"] and response["confidence"] == 0
+        assert len(ok(restarted.get("/api/inquiries"))) == 2
         assert ok(restarted.get("/api/health"))["integrity_check"]=="ok"
     from app.database import engine
     engine.dispose()
