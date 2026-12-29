@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 
 from .directory_import import router as directory_router
 from .intake import router as intake_router, workers
+from .inquiry_progress import advance_preparation
 from .intake_store import lock_writer, last_contact_dates
 from . import profile as workspace_profile
 from .workspace import router as desk_router
@@ -208,7 +209,7 @@ async def lifespan(application: FastAPI):
         yield
 
 
-app = FastAPI(title="Open Sales Desk API", version="1.0.0", lifespan=lifespan,
+app = FastAPI(title="Open Sales Desk API", version="1.0.1", lifespan=lifespan,
               docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(RequestLoggingMiddleware)
 cors_origins = [
@@ -1029,8 +1030,9 @@ def save_reply_history(
     )
     db.add(reply)
     db.flush()
-    inquiry.status = "REPLY_DRAFTED"
-    ensure_default_follow_up_task(db, inquiry)
+    advance_preparation(db, inquiry, "REPLY_DRAFTED")
+    if inquiry.status == "REPLY_DRAFTED":
+        ensure_default_follow_up_task(db, inquiry)
     if commit:
         db.commit()
         db.refresh(reply)
@@ -2214,7 +2216,8 @@ def match_products(
         inquiry.matched_products = json.dumps(
             [item.model_dump() for item in result], ensure_ascii=False
         )
-        inquiry.status = "PRODUCT_MATCHED"
+        if result:
+            advance_preparation(db, inquiry, "PRODUCT_MATCHED")
         db.commit()
     return result
 
@@ -2682,7 +2685,7 @@ def analyze_existing_inquiry(
     except AIServiceError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     inquiry.analysis_result = json.dumps(analysis, ensure_ascii=False)
-    inquiry.status = "ANALYZED"
+    advance_preparation(db, inquiry, "ANALYZED")
     enqueue_task(
         db,
         "AI_ANALYSIS",

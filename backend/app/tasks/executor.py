@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from ..ai import InquiryAnalyzer
 from ..knowledge.embedding import generate_embeddings
+from ..inquiry_progress import advance_preparation
 from ..models import FollowUpTask, Inquiry, KnowledgeChunk, TaskJob
 from ..ai.usage import tracked_ai_call
 
@@ -130,8 +131,7 @@ def _execute_ai_analysis(db: Session, payload: dict[str, Any]) -> dict[str, Any]
         operation=lambda: InquiryAnalyzer().analyze(inquiry.content),
     )
     inquiry.analysis_result = json.dumps(analysis, ensure_ascii=False)
-    if inquiry.status == "NEW":
-        inquiry.status = "ANALYZED"
+    advance_preparation(db, inquiry, "ANALYZED")
     return {"inquiry_id": inquiry.id, "analysis": analysis}
 
 
