@@ -1,0 +1,75 @@
+.source-tabs,.intake-head,.intake-foot,.intake-line,.intake-controls,.intake-total,.intake-reload,.letter-origin,.ch-icon,.intake-page h2,.receipt-history h2,.intake-privacy,.intake-page .text-link{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.source-tabs,.intake-controls {gap:5px}
+.source-tabs a,.intake-controls button{display:inline-flex;align-items:center;gap:7px;border-radius:8px;color:var(--muted);font-weight:550;padding:8px 12px;font-size:13px;transition:background .15s}
+.source-tabs b,.intake-controls b,.receipt-history h2 span{font-size:12px;border-radius:6px;padding:0 5px;background:var(--soft);color:var(--ink-2);font-variant-numeric:tabular-nums}
+.source-tabs a:hover,.intake-controls button:hover{background:var(--soft)}
+.source-tabs [aria-current],.intake-controls button[aria-pressed=true]{background:var(--pale);color:var(--green-active);font-weight:650}
+.source-tabs [aria-current] b,.intake-controls button[aria-pressed=true] b{background:var(--surface);color:var(--green)}
+.intake-page,.intake-panel,.receipt-history,.account-form{display:grid;gap:16px;min-width:0;grid-template-columns:minmax(0,1fr);color:var(--ink)}
+.intake-page{font-size:14px}
+.intake-grid,.intake-fields{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.intake-head{justify-content:space-between}
+.intake-panel,.receipt-history{padding:22px;gap:12px;overflow-wrap:anywhere}
+.intake-panel{grid-template-rows:auto auto 1fr}
+.intake-page h2,.receipt-history h2{font-size:16px;font-weight:650;letter-spacing:-.02em}
+.intake-page h2 svg,.receipt-history h2 svg{color:var(--green)}
+.intake-panel p,.intake-empty p,.letter small,.intake-panel small,.letter-from,.letter-origin,.receipt-summary time,.receipt-summary small,.intake-privacy{color:var(--muted);font-size:13px;line-height:1.75}
+.intake-panel small,.receipt-summary time,.receipt-summary small,.letter-origin{font-size:12px}
+.intake-total{width:fit-content;font-weight:500;color:var(--muted);font-size:13px;gap:10px}
+.intake-total b{font-size:32px;line-height:1.2;font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums}
+.intake-total:hover b,.intake-total svg,.intake-reload:hover{color:var(--green)}
+.intake-foot{padding-top:14px;border-top:1px solid var(--line-subtle);align-self:end;gap:14px}
+.intake-foot details[open]{flex-basis:100%}
+.intake-foot summary,.receipt-history summary{font-size:13px;font-weight:550;color:var(--green);cursor:pointer;overflow-wrap:anywhere}
+.intake-foot summary+*{margin-top:10px}
+.intake-page .connection,.ch-icon{font-size:12px;padding:5px 10px;border-radius:20px;background:var(--soft);color:var(--muted);font-weight:550}
+.intake-page .connection.on,.ch-icon.website,.intake-note{background:var(--pale);color:var(--green-active)}
+.intake-privacy,.intake-error,.intake-note{padding:12px 16px;border-radius:9px;font-size:13px;line-height:1.65;overflow-wrap:anywhere}
+.intake-privacy{background:var(--soft);color:var(--ink-2);flex-wrap:nowrap}
+.intake-privacy svg{flex-shrink:0}
+.intake-error,.intake-panel p.intake-error{color:#9f3535;background:#fff0ef}
+.intake-log>.intake-head,.page-actions{padding:14px 18px}
+.intake-reload{color:var(--muted);font-size:13px}
+.intake-empty{border-top:1px solid var(--line);padding:42px 18px;display:grid;gap:8px;justify-items:center;text-align:center;color:var(--green)}
+.intake-empty strong{color:var(--ink)}
+.receipt-summary{display:grid;grid-template-columns:78px minmax(100px,1fr) minmax(110px,.55fr) 150px 16px;gap:14px;align-items:center;padding:14px 20px;width:100%;text-align:left;border-top:1px solid var(--line-subtle)}
+.receipt-summary:hover,.receipt-summary[aria-expanded=true]{background:var(--soft)}
+.receipt-summary[aria-expanded=true]>svg{transform:rotate(180deg)}
+.ch-icon{width:fit-content;flex-wrap:nowrap;gap:5px;background:#edf5ff;color:#2c5c8a}
+.receipt-summary strong,.receipt-summary small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.receipt-summary>span{min-width:0}
+.receipt-reason{color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.intake-open{padding:12px 20px 22px}
+.letter{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:12px 0 16px;color:var(--ink-2);overflow-wrap:anywhere;font-size:14px}
+.letter p{white-space:pre-wrap;line-height:1.8;max-height:420px;overflow:auto;overscroll-behavior:contain}
+.letter-origin time{margin-left:auto}
+.receipt-history details{border-top:1px solid var(--line);padding-top:12px}
+.intake-line,.intake-associate,.intake-decide{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.page-actions{justify-content:flex-end}
+.intake-page label{display:grid;gap:6px;color:var(--ink-2);font-size:13px;font-weight:550;min-width:0}
+.intake-decide>label,.intake-associate{width:100%;align-items:end}
+.intake-associate label{flex:1;min-width:min(230px,100%)}
+.intake-page :is(input:not([hidden]),select){background:white;color:var(--ink);border:1px solid var(--line-strong);border-radius:8px;min-height:40px;padding:8px 10px;max-width:100%;width:100%;font-size:14px;font-weight:400}
+.intake-page code{font-size:12px;overflow-wrap:anywhere}
+@media(max-width:990px){.receipt-summary{grid-template-columns:76px minmax(0,1fr) 135px 16px}.receipt-reason{display:none}}
+@media(max-width:760px){
+  .intake-grid,.intake-fields{grid-template-columns:minmax(0,1fr);gap:12px}
+  .intake-page{gap:12px}
+  .intake-head{gap:12px}
+  .intake-panel,.receipt-history{padding:16px}
+  .receipt-summary{grid-template-columns:70px minmax(0,1fr) 15px;gap:7px;padding:12px}
+  .receipt-summary>svg{grid-row:1;grid-column:3}
+  .receipt-summary time{grid-column:2;grid-row:2}
+  .receipt-summary .ch-icon{padding:5px 8px}
+  .intake-log>.intake-head{padding:12px}
+  .intake-controls button,.source-tabs a{padding:8px;gap:5px}
+  .intake-page :is(input:not([hidden]),select){font-size:16px}
+  .intake-open{padding:6px 14px 16px}
+  .letter-origin time{margin-left:0}
+}
+
+@media(max-width:520px){
+  .source-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+  .source-tabs a{padding:8px 12px}
+  .source-tabs b{margin-left:auto}
+}

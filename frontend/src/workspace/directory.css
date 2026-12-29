@@ -1,0 +1,41 @@
+.directory-dialog {
+  width: min(680px, calc(100vw - 24px));
+  max-height: 90dvh;
+  margin: auto;
+  border: 0;
+  border-radius: 14px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.directory-dialog::backdrop { background: rgb(15 32 26 / 44%); }
+.directory-dialog > * + * { margin-top: 15px; }
+.directory-dialog .group-actions, .directory-dialog .sheet-head {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.directory-dialog input { min-width: 0; max-width: 100%; }
+.directory-dialog input[type="file"] { flex: 1 1 210px; }
+.directory-dialog .action:disabled { opacity: .5; cursor: not-allowed; }
+.directory-rows {
+  max-height: 38dvh;
+  overflow-y: auto;
+  border-block: 1px solid #dce5e0;
+}
+.directory-rows article {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr) minmax(80px, 25%);
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid #e9efec;
+  font-size: 14px;
+}
+.directory-rows article div span { display: block; white-space: pre-wrap; }
+.directory-form { display: grid; gap: 14px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.directory-form label { display: grid; gap: 6px; }
+.directory-form input { border: 1px solid #ccd7d1; border-radius: 8px; padding: 10px; }
+.directory-form .group-actions, .directory-form .problem { grid-column: 1 / -1; }
+.directory-form .group-actions { justify-content: flex-end; }
+@media (max-width: 560px) {
+  .directory-rows article, .directory-form { grid-template-columns: minmax(0,1fr); }
+  .directory-dialog { padding: 16px; }
+}
