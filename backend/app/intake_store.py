@@ -179,6 +179,9 @@ def _resolve(db: Session, rec: IntakeRecord, item: Incoming, actor: Optional[Use
         if not parent.customer or parent.customer.email.strip().lower() != item.email:
             raise HTTPException(409, "来信和所选询盘的邮箱不一致，不能合并。")
         rec.inquiry_id = parent.id
+        # A newer request may change quantity or SKU. Only reset derived suggestions.
+        parent.analysis_result = None
+        parent.matched_products = "[]"
         rec.reason = "已归入同一客户的原询盘"
         _follow_up(db, parent, actor)
     else:

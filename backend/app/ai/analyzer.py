@@ -3,6 +3,7 @@ import re
 from typing import Dict
 
 from .client import OpenAIClient
+from .request_topics import acknowledge
 from .prompts import SYSTEM_PROMPT, build_inquiry_prompt
 
 
@@ -27,7 +28,7 @@ class InquiryAnalyzer:
         return OpenAIClient().analyze(SYSTEM_PROMPT, build_inquiry_prompt(text))
 
     @staticmethod
-    def _mock_analysis(text: str) -> Dict[str, str]:
+    def _quantity(text: str) -> str:
         # Only count numbers explicitly attached to an order or a unit of goods.
         number = r"([1-9]\d{0,2}(?:,\d{3})+|[1-9]\d*)"
         units = (
@@ -55,6 +56,16 @@ class InquiryAnalyzer:
                     continue
                 quantity = match.group(1)
                 break
+            if quantity:
+                break
+        return quantity
+
+    @staticmethod
+    def _mock_analysis(text: str) -> Dict[str, str]:
+        # Added messages precede the original request. Prefer a new quantity when specified.
+        quantity = ""
+        for excerpt in text.split("\n\n"):
+            quantity = InquiryAnalyzer._quantity(excerpt)
             if quantity:
                 break
 
@@ -123,7 +134,8 @@ class InquiryAnalyzer:
             "urgency": urgency,
             "suggested_reply": (
                 "Dear Customer,\n\nThank you for your inquiry. We are pleased to "
-                f"assist with your request for {product.lower()}. "
+                + (f"assist with your request for {product}. " if product != "Product not specified" else "assist with your request. ")
+                + acknowledge(text) +
                 "Please confirm your destination port, target delivery date, and "
                 "preferred specifications so we can prepare an accurate quotation.\n\n"
                 "Best regards,\nSales Team"

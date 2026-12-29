@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from ..ai import InquiryAnalyzer
 from ..knowledge.embedding import generate_embeddings
 from ..inquiry_progress import advance_preparation
+from ..inquiry_context import inquiry_input
 from ..models import FollowUpTask, Inquiry, KnowledgeChunk, TaskJob
 from ..ai.usage import tracked_ai_call
 
@@ -123,12 +124,13 @@ def _execute_ai_analysis(db: Session, payload: dict[str, Any]) -> dict[str, Any]
     inquiry = db.get(Inquiry, inquiry_id)
     if inquiry is None:
         raise TaskExecutionError("Inquiry not found.")
+    text = inquiry_input(db, inquiry, inquiry.content)
     analysis = tracked_ai_call(
         db,
         user_id=inquiry.owner_id,
         task_type="inquiry_analysis",
-        request_value=inquiry.content,
-        operation=lambda: InquiryAnalyzer().analyze(inquiry.content),
+        request_value=text,
+        operation=lambda: InquiryAnalyzer().analyze(text),
     )
     inquiry.analysis_result = json.dumps(analysis, ensure_ascii=False)
     advance_preparation(db, inquiry, "ANALYZED")

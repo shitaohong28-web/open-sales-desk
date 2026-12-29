@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 from .directory_import import router as directory_router
 from .intake import router as intake_router, workers
 from .inquiry_progress import advance_preparation
+from .inquiry_context import inquiry_input, product_tokens, mentioned
 from .intake_store import lock_writer, last_contact_dates
 from . import profile as workspace_profile
 from .workspace import router as desk_router
@@ -209,7 +210,7 @@ async def lifespan(application: FastAPI):
         yield
 
 
-app = FastAPI(title="Open Sales Desk API", version="1.0.1", lifespan=lifespan,
+app = FastAPI(title="Open Sales Desk API", version="1.0.2", lifespan=lifespan,
               docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(RequestLoggingMiddleware)
 cors_origins = [
@@ -867,7 +868,7 @@ def find_product_matches(
     requirement = requirement_text.casefold()
     labels = {"model":"型号","name":"产品名","category":"分类","material":"材质",
               "keywords":"关键词","description":"描述"}
-    tokens = set(re.findall(r"[\w\u4e00-\u9fff-]+", requirement))
+    tokens = product_tokens(requirement)
     matches = []
     for product in db.scalars(select(Product)).all():
         weighted_fields = [
@@ -893,13 +894,11 @@ def find_product_matches(
                     exact_model = True
                     reasons.append(f"型号完全匹配 · {value}")
                 continue
-            if normalized in requirement:
+            if mentioned(normalized, requirement):
                 score += weight
                 reasons.append(f"{labels[label]} · {value}")
                 continue
-            field_tokens = set(re.findall(
-                r"[\w\u4e00-\u9fff-]+", normalized
-            ))
+            field_tokens = product_tokens(normalized)
             overlap = tokens & field_tokens
             if overlap:
                 score += min(weight, max(4, len(overlap) * 6))
@@ -909,12 +908,14 @@ def find_product_matches(
                 product_id=product.id,
                 model_number=product.model_number,
                 product_name=product.product_name,
-                match_reason="　".join(reasons[:3]),
+                match_reason=reasons[0] if exact_model else "　".join(reasons[:3]),
                 match_score=100 if exact_model else min(99, score),
             ))
-    return sorted(
-        matches, key=lambda item: item.match_score, reverse=True
-    )[:limit]
+    # Do not present unrelated keyword candidates alongside an explicitly requested SKU.
+    exact = [item for item in matches if item.match_score == 100]
+    if exact:
+        return sorted(exact, key=lambda item: requirement.find(item.model_number.casefold()))[:limit]
+    return sorted(matches, key=lambda item: item.match_score, reverse=True)[:limit]
 
 
 def hydrate_product_matches(
@@ -2210,7 +2211,7 @@ def match_products(
         inquiry = get_inquiry_or_404(db, payload.inquiry_id)
         require_owned_resource(current_user, inquiry.owner_id)
     result = find_product_matches(
-        db, payload.requirement_text, payload.limit
+        db, inquiry_input(db, inquiry, payload.requirement_text), payload.limit
     )
     if inquiry is not None:
         inquiry.matched_products = json.dumps(
@@ -2457,7 +2458,7 @@ def generate_reply(
     try:
         result = generate_sales_reply(
             db,
-            payload.inquiry_text,
+            inquiry_input(db, inquiry, payload.inquiry_text),
             matched_products,
             payload.reply_type,
             payload.language,
@@ -2679,7 +2680,7 @@ def analyze_existing_inquiry(
     inquiry = get_inquiry_or_404(db, inquiry_id)
     require_owned_resource(current_user, inquiry.owner_id)
     try:
-        analysis = analyze_with_usage(db, inquiry.content, current_user.id)
+        analysis = analyze_with_usage(db, inquiry_input(db, inquiry, inquiry.content), current_user.id)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except AIServiceError as exc:

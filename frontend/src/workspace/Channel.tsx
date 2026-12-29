@@ -67,6 +67,7 @@ export function ChannelHistory({id}:{id:number}){
   if(!messages.length)return null
   return <section className="card receipt-history">
     <h2><Mail size={18}/>收到的来信 <span>{messages.length}</span></h2>
+    {messages.length>1&&<p className="dim">分析、产品匹配与起草回复会参考原询盘和最近 5 封已关联的补充来信。</p>}
     {messages.map((m,i)=><details key={m.id} open={i===0&&messages.length>1}>
       <summary>{when(m.arrived_at)}　{m.subject||sourceName(m.channel)+'提交'}</summary>
       <Letter item={m}/>

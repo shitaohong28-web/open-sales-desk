@@ -9,7 +9,7 @@ import { useAuth } from '../auth/AuthContext'
 import type { InquiryDetail as InquiryDetailType, InquiryStatus, ReplyType, SlaStatus, User } from '../types'
 import { inquiryStatuses, StatusBadge } from './InquiryInbox'
 
-const analysisLabels:Record<string,string>={customer_intent:'客户意图',urgency:'紧急程度',key_requirements:'关键需求',suggested_reply:'建议回复',confidence:'置信度',product_name:'产品',quantity:'数量',country:'国家或地区',customer_type:'客户类型',purchase_intent:'采购意向',product_requirement:'产品需求',material:'材质',delivery_time:'交期',budget:'预算',missing_information:'尚需确认',next_action:'下一步',language:'语言',intent:'意图',summary:'摘要',risk_level:'风险',product_type:'产品类别'}
+const analysisLabels:Record<string,string>={customer_country:'客户国家或地区',product:'产品或型号',requirements:'客户要求',customer_intent:'客户意图',urgency:'紧急程度',key_requirements:'关键需求',suggested_reply:'建议回复',confidence:'置信度',product_name:'产品',quantity:'数量',country:'国家或地区',customer_type:'客户类型',purchase_intent:'采购意向',product_requirement:'产品需求',material:'材质',delivery_time:'交期',budget:'预算',missing_information:'尚需确认',next_action:'下一步',language:'语言',intent:'意图',summary:'摘要',risk_level:'风险',product_type:'产品类别'}
 function nextMorning(){
   const d=new Date()
   d.setDate(d.getDate()+1);d.setHours(9,0,0,0)
@@ -188,13 +188,13 @@ export default function InquiryDetail() {
             <p className="whitespace-pre-wrap text-sm leading-6 text-slate-700">{detail.content}</p>
           </Panel>
 
-          {['website','email'].includes(detail.source) && <ChannelHistory key={detail.id} id={detail.id} />}
+          <ChannelHistory key={detail.id} id={detail.id} />
 
           <Panel icon={<Bot size={19} />} title="AI 分析结果">
             {Object.keys(analysis).length ? (
               <div className="space-y-3">
                 {Object.entries(analysis).map(([key, value]) => (
-                  <Info key={key} label={analysisLabels[key]||key.replace(/_/g, ' ')} value={formatValue(value)} />
+                  <Info key={key} label={analysisLabels[key]||key.replace(/_/g, ' ')} value={formatValue(value,key)} />
                 ))}
               </div>
             ) : <p className="text-sm text-slate-400">尚未分析</p>}
@@ -285,10 +285,12 @@ function Panel({ icon, title, children }: { icon: ReactNode; title: string; chil
 }
 
 function Info({ label, value }: { label: string; value: string }) {
-  return <div className="grid grid-cols-[110px_1fr] gap-3 border-b border-slate-100 py-2.5 text-sm last:border-0"><span className="text-slate-400">{label}</span><span className="break-words text-slate-700">{value}</span></div>
+  return <div className="grid grid-cols-[minmax(72px,26%)_minmax(0,1fr)] gap-3 border-b border-slate-100 py-2.5 text-sm last:border-0"><span className="text-slate-400">{label}</span><span className="whitespace-pre-line break-words text-slate-700">{value}</span></div>
 }
 
-function formatValue(value: unknown): string {
+function formatValue(value: unknown,key: string): string {
+  if(key==='urgency')return ({high:'紧急',medium:'一般',low:'不紧急'} as Record<string,string>)[String(value).toLowerCase()]||String(value||'未提及')
+  if(key==='product'&&value==='Product not specified')return '未指明产品'
   if (Array.isArray(value)) return value.join('、')
   if (value === null || value === undefined || value === '') return '未提及'
   return String(value)

@@ -1,7 +1,10 @@
 import json
 import os
 import re
+
 from typing import Any, Optional
+
+from .request_topics import acknowledge
 
 from .client import AIServiceError, OpenAIClient
 from .prompts import REPLY_SYSTEM_PROMPT, build_reply_prompt
@@ -167,6 +170,7 @@ class ReplyGenerator:
         if knowledge_paragraphs:
             knowledge_section = "\n\n" + "\n\n".join(knowledge_paragraphs)
 
+        acknowledgment = acknowledge(inquiry_text)
         lowered = inquiry_text.lower()
         questions: list[str] = []
         if not re.search(r"\b\d+\s*(pcs?|pieces?|sets?|units?|containers?)\b", lowered):
@@ -189,7 +193,7 @@ class ReplyGenerator:
 
         body = (
             f"Dear Customer,\n\n{openings.get(reply_type, openings['initial'])}\n\n"
-            f"{product_section}{knowledge_section}{question_text}\n\n"
+            f"{acknowledgment}{product_section}{knowledge_section}{question_text}\n\n"
             "Once these details are confirmed, "
             "we can provide the appropriate commercial information for your review."
             "\n\nBest regards,\nSales Team"
